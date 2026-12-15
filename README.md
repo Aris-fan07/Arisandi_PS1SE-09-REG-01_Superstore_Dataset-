@@ -84,7 +84,7 @@ Aplikasi memisahkan logika antarmuka dari algoritma pengurutan menggunakan antar
 ## 5. Screenshot Aplikasi
 
 Simpan tangkapan layar aplikasi ke dalam folder `screenshots/`:
-- `screenshots/01-dashboard-utama.png`: Tampilan 3 kolom simulasi (`Grid 10×10`, `Grafik & Records`, dan `Control Panel`).
+- `screenshots/01-dashboard-utama.jpeg`: Tampilan 3 kolom simulasi (`Grid 10×10`, `Grafik & Records`, dan `Control Panel`).
 - `screenshots/02-kontrol-sorting.jpeg`: Panel kontrol strategi pengurutan (`Input Size`, `K (Loop)`, `Scenario`, `Order`, `Run Iterative`, `Run Recursive`).
 - `screenshots/03-tabel-transaksi.jpeg`: Mode `Tabel Transaksi` untuk verifikasi kolom `Order ID`, `Category`, `Sales`, dan `Discount`.
 - `screenshots/04-modul-benchmark.jpeg`: Hasil eksekusi otomatis `100–50k` pada tabel `Records of Average Execution Time`.
