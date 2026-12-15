@@ -85,9 +85,9 @@ Aplikasi memisahkan logika antarmuka dari algoritma pengurutan menggunakan antar
 
 Simpan tangkapan layar aplikasi ke dalam folder `screenshots/`:
 - `screenshots/01-dashboard-utama.png`: Tampilan 3 kolom simulasi (`Grid 10×10`, `Grafik & Records`, dan `Control Panel`).
-- `screenshots/02-kontrol-sorting.png`: Panel kontrol strategi pengurutan (`Input Size`, `K (Loop)`, `Scenario`, `Order`, `Run Iterative`, `Run Recursive`).
-- `screenshots/03-tabel-transaksi.png`: Mode `Tabel Transaksi` untuk verifikasi kolom `Order ID`, `Category`, `Sales`, dan `Discount`.
-- `screenshots/04-modul-benchmark.png`: Hasil eksekusi otomatis `100–50k` pada tabel `Records of Average Execution Time`.
+- `screenshots/02-kontrol-sorting.jpeg`: Panel kontrol strategi pengurutan (`Input Size`, `K (Loop)`, `Scenario`, `Order`, `Run Iterative`, `Run Recursive`).
+- `screenshots/03-tabel-transaksi.jpeg`: Mode `Tabel Transaksi` untuk verifikasi kolom `Order ID`, `Category`, `Sales`, dan `Discount`.
+- `screenshots/04-modul-benchmark.jpeg`: Hasil eksekusi otomatis `100–50k` pada tabel `Records of Average Execution Time`.
 
 ---
 
@@ -100,13 +100,11 @@ Gunakan tombol **100–50k** dan **PNG** pada aplikasi untuk menyimpan grafik sk
 
 | Ukuran Input ($n$) | Best Case: Insertion Sort (ms) | Best Case: Merge Sort (ms) | Average Case: Insertion Sort (ms) | Average Case: Merge Sort (ms) | Worst Case: Insertion Sort (ms) | Worst Case: Merge Sort (ms) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **100** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
-| **500** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
-| **1.000** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
-| **5.000** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
-| **10.000** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
-| **25.000** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
-| **50.000** | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` | `[Isi ms]` |
+| **100** | `0.00` | `0.00` | `0.02` | `0.04` | `0.04` | `0.00` |
+| **500** | `0.00`| `0.06` | `0.12` | `0.10` | `0.26` | `0.02` |
+| **1.000** | `0.00` | `0.04` | `0.44` | `0.14` | `1.00` | `0.06` |
+| **5.000** | `0.02` | `0.32` | `12.42` | `1.16` | `28.32` | `0.84` |
+| **9.000** | `0.06` | `0.90` | `43.56` | `2.02` | `116.74` | `1.20` |
 
 ---
 
