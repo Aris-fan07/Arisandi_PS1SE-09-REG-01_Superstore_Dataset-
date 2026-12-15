@@ -8,9 +8,9 @@ Laporan Tugas Besar mata kuliah **Analisis Kompleksitas Algoritma** ini mendokum
 
 | No. | Nama Lengkap | NIM | Peran / Kontribusi |
 | :-: | :--- | :--- | :--- |
-| 1 | `Felda Ardelia Oktrianti` | `109092500023` | `[Contoh: Implementasi Algoritma & Benchmark]` |
-| 2 | `Dwi Wulan Ramadhani` | `109092530006` | `[Contoh: Pengembangan UI Dashboard & Visualisasi]` |
-| 3 | `Arisandi Fanansyah` | `20104018` | `[Contoh: Analisis Kompleksitas & Penyusunan Laporan]` |
+| 1 | `Felda Ardelia Oktrianti` | `109092500023` | `melakukan desain UI pada dashboard serta membuat visualisasi` |
+| 2 | `Dwi Wulan Ramadhani` | `109092530006` | `melakukan implementasi algoritma kedalam kodingan` |
+| 3 | `Arisandi Fanansyah` | `20104018` | `menganalisis dan membuat laporan akhir` |
 
 ---
 
