@@ -80,7 +80,6 @@
     "Furniture": ["Chairs", "Tables", "Bookcases", "Furnishings"]
   };
   const CATEGORIES = Object.keys(CATALOG);
-  const CAT_CODES = { "Technology": "TEC", "Office Supplies": "OFF", "Furniture": "FUR" };
   const DISCOUNTS = [0, 0, 0, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
   const SPEEDS = { slow: 120, medium: 42, fast: 10 };
 
@@ -96,11 +95,14 @@
     vizAlgo: "insertion",
     vizMode: "uniform-100",
     vizSpeed: "medium",
-    vizStyle: "bars",
     customData: null,
     customLabel: null,
+    initialTableData: [],
     tableData: [],
     vizItems: [],
+    vizBeforeItems: [],
+    vizAfterItems: null,
+    lastRunLabel: null,
     comparing: [],
     sorted: [],
     measured: {},
@@ -297,6 +299,13 @@
     if (allOpt) allOpt.textContent = "Semua (" + state.tableData.length.toLocaleString("id-ID") + ")";
   }
 
+  function formatValuesStrip(items) {
+    if (!items || items.length === 0) return "-";
+    return items
+      .map((it, idx) => '<span class="viz-val-idx">#' + (idx + 1) + "</span> $" + it.sales.toFixed(2))
+      .join('<span class="viz-val-sep">·</span>');
+  }
+
   function renderVisualizer() {
     const items = state.vizItems;
     const compSet = new Set(state.comparing);
@@ -313,63 +322,94 @@
       matchOpt.textContent = "Sesuai Input Size (" + Math.min(150, state.tableData.length) + " maks. 150)";
     }
 
-    if (state.vizStyle === "bars") {
-      el("viz-bars-box").classList.remove("is-hidden");
-      el("viz-tiles-box").classList.add("is-hidden");
+    const svg = el("viz-svg");
+    const horizontalLabels = items.length <= 24;
+    const minPitch = horizontalLabels ? 0 : 22;
+    const W = Math.max(1000, items.length * minPitch + 20);
+    const H = 290;
+    const padX = 12;
+    const padTop = 14;
+    const padBot = horizontalLabels ? 50 : 78;
+    const usableW = W - padX * 2;
+    const usableH = H - padTop - padBot;
+    const baseY = H - padBot;
+    const n = Math.max(1, items.length);
+    const maxS = items.length ? Math.max(1, ...items.map((d) => d.sales)) : 1;
+    const gap = n > 60 ? 5 : n > 24 ? 4 : 6;
+    const barW = Math.max(6, (usableW - gap * (n - 1)) / n);
 
-      const svg = el("viz-svg");
-      const W = 1000;
-      const H = 200;
-      const padX = 8;
-      const padTop = 14;
-      const padBot = 10;
-      const usableW = W - padX * 2;
-      const usableH = H - padTop - padBot;
-      const n = Math.max(1, items.length);
-      const maxS = items.length ? Math.max(1, ...items.map((d) => d.sales)) : 1;
-      const gap = n > 80 ? 2 : n > 40 ? 3 : 5;
-      const barW = Math.max(2, (usableW - gap * (n - 1)) / n);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.style.width = W > 1000 ? W + "px" : "100%";
+    svg.style.height = H + "px";
 
-      const parts = [];
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const bh = Math.max(6, (it.sales / maxS) * usableH);
-        const x = padX + i * (barW + gap);
-        const y = H - padBot - bh;
-        let fill = "#38bdf8";
-        if (compSet.has(i)) fill = "#f43f5e";
-        else if (sortSet.has(i)) fill = "#10b981";
+    const parts = [
+      '<line x1="' + padX + '" y1="' + (baseY + 1) + '" x2="' + (W - padX) + '" y2="' + (baseY + 1) + '" stroke="#475569" stroke-width="1.2" />'
+    ];
 
-        parts.push(
-          '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) +
-          '" height="' + bh.toFixed(1) + '" rx="' + (barW > 6 ? 2 : 1) + '" fill="' + fill + '">' +
-          "<title>#" + (i + 1) + " · " + it.orderId + " (" + it.category + ") · $" + it.sales.toFixed(2) + "</title></rect>"
-        );
-        if (items.length <= 25) {
-          parts.push(
-            '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 3).toFixed(1) +
-            '" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">' +
-            formatShortSales(it.sales) + "</text>"
-          );
-        }
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const bh = Math.max(8, (it.sales / maxS) * usableH);
+      const x = padX + i * (barW + gap);
+      const y = baseY - bh;
+      const cx = x + barW / 2;
+      let fill = "#38bdf8";
+      let textFill = "#f1f5f9";
+      if (compSet.has(i)) {
+        fill = "#f43f5e";
+        textFill = "#fda4af";
+      } else if (sortSet.has(i)) {
+        fill = "#10b981";
+        textFill = "#6ee7b7";
       }
-      svg.innerHTML = parts.join("");
-    } else {
-      el("viz-bars-box").classList.add("is-hidden");
-      el("viz-tiles-box").classList.remove("is-hidden");
 
-      el("viz-tiles-box").innerHTML = items.map((it, i) => {
-        let cls = "viz-tile";
-        if (compSet.has(i)) cls += " comparing";
-        else if (sortSet.has(i)) cls += " sorted";
-        const code = CAT_CODES[it.category] || it.category.slice(0, 3).toUpperCase();
-        return (
-          '<div class="' + cls + '" title="' + it.orderId + " · " + it.category + " · $" + it.sales.toFixed(2) + '">' +
-            '<span class="tile-top">#' + (i + 1) + " " + code + "</span>" +
-            '<span class="tile-val mono">' + formatShortSales(it.sales) + "</span>" +
-          "</div>"
+      parts.push(
+        '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) +
+        '" height="' + bh.toFixed(1) + '" rx="' + (barW > 8 ? 3 : 1.5) + '" fill="' + fill + '">' +
+        "<title>#" + (i + 1) + " · " + it.orderId + " (" + it.category + ") · $" + it.sales.toFixed(2) + "</title></rect>"
+      );
+
+      const labelText = formatShortSales(it.sales);
+      if (horizontalLabels) {
+        const valSize = items.length <= 14 ? "14" : "12.5";
+        parts.push(
+          '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 20) +
+          '" text-anchor="middle" fill="' + textFill + '" font-size="' + valSize + '" font-weight="700" font-family="monospace">' +
+          labelText + "</text>" +
+          '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 38) +
+          '" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600" font-family="monospace">#' +
+          (i + 1) + "</text>"
         );
-      }).join("");
+      } else {
+        const ty = baseY + 10;
+        const tx = cx + 4;
+        parts.push(
+          '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) +
+          '" text-anchor="end" transform="rotate(-90 ' + tx.toFixed(1) + " " + ty.toFixed(1) + ')" fill="' +
+          textFill + '" font-size="12.5" font-weight="700" font-family="monospace">' +
+          labelText + "</text>"
+        );
+      }
+    }
+    svg.innerHTML = parts.join("");
+
+    const beforeList = state.vizBeforeItems.length > 0 ? state.vizBeforeItems : items;
+    el("viz-before-label").textContent = "Nilai Sebelum Run (" + beforeList.length + " Sampel):";
+    el("viz-before-values").innerHTML = formatValuesStrip(beforeList);
+
+    const afterBox = el("viz-after-values");
+    if (state.vizAfterItems && state.vizAfterItems.length > 0) {
+      el("viz-after-label").textContent =
+        "Nilai Sesudah Run — " + (state.lastRunLabel || "Selesai") + " (" + state.vizAfterItems.length + "):";
+      afterBox.innerHTML = formatValuesStrip(state.vizAfterItems);
+      afterBox.classList.add("is-sorted");
+    } else if (state.isVisualizing) {
+      el("viz-after-label").textContent = "Proses Visualisasi (" + (state.lastRunLabel || "Berjalan") + "):";
+      afterBox.innerHTML = formatValuesStrip(items);
+      afterBox.classList.remove("is-sorted");
+    } else {
+      el("viz-after-label").textContent = "Nilai Sesudah Run:";
+      afterBox.textContent = "Belum dijalankan (klik Run Iterative, Run Recursive, atau Mulai Visualisasi)";
+      afterBox.classList.remove("is-sorted");
     }
   }
 
@@ -541,7 +581,11 @@
   function refreshData() {
     const n = getPreviewSize();
     state.tableData = generateDataset(n, state.scenario, state.order, state.customData);
+    state.initialTableData = state.tableData.slice();
     state.vizItems = takeVizSample(state.tableData, state.vizMode);
+    state.vizBeforeItems = state.vizItems.slice();
+    state.vizAfterItems = null;
+    state.lastRunLabel = null;
     state.comparing = [];
     state.sorted = [];
     state.currentPage = 1;
@@ -592,9 +636,16 @@
     state.isVisualizing = true;
     syncVizButtons();
 
-    const full = generateDataset(getPreviewSize(), state.scenario, state.order, state.customData);
+    const previewN = getPreviewSize();
+    const full =
+      state.initialTableData.length === previewN
+        ? state.initialTableData.slice()
+        : generateDataset(previewN, state.scenario, state.order, state.customData);
     const items = takeVizSample(full, state.vizMode);
     const asc = state.order === "asc";
+    state.vizBeforeItems = items.map((x) => Object.assign({}, x));
+    state.vizAfterItems = null;
+    state.lastRunLabel = state.vizAlgo === "insertion" ? "Insertion Sort (Iteratif)" : "Merge Sort (Rekursif)";
     state.vizItems = items;
     state.comparing = [];
     state.sorted = [];
@@ -675,6 +726,7 @@
     if (state.vizToken === token) {
       state.comparing = [];
       state.sorted = items.map((_, i) => i);
+      state.vizAfterItems = items.map((x) => Object.assign({}, x));
       state.isVisualizing = false;
       syncVizButtons();
       el("viz-step-desc").textContent =
@@ -694,8 +746,10 @@
     setBusy(true);
 
     let lastSorted = [];
+    let lastBeforeSample = [];
     for (let sIdx = 0; sIdx < targetSizes.length; sIdx++) {
       const n = targetSizes[sIdx];
+      const isLastSize = sIdx === targetSizes.length - 1;
       let sumIter = 0;
       let sumRec = 0;
 
@@ -704,19 +758,27 @@
           "Menguji n = " + n.toLocaleString("id-ID") + " (" + (sIdx + 1) + "/" + targetSizes.length + ") · Loop " + loop + "/" + state.k + "...";
         await sleep(16);
 
-        const data = generateDataset(n, state.scenario, state.order, state.customData);
+        const isFinalStep = isLastSize && loop === state.k;
+        const data =
+          isFinalStep && state.initialTableData.length === n
+            ? state.initialTableData.slice()
+            : generateDataset(n, state.scenario, state.order, state.customData);
+
+        if (isFinalStep) {
+          lastBeforeSample = takeVizSample(data, state.vizMode);
+        }
 
         if (mode === "iterative" || mode === "both") {
           sorter.setStrategy(iterStrategy);
           const res = sorter.execute(data, state.order);
           sumIter += res.durationMs;
-          if (sIdx === targetSizes.length - 1 && loop === state.k) lastSorted = res.sortedData;
+          if (isFinalStep) lastSorted = res.sortedData;
         }
         if (mode === "recursive" || mode === "both") {
           sorter.setStrategy(recStrategy);
           const res = sorter.execute(data, state.order);
           sumRec += res.durationMs;
-          if (sIdx === targetSizes.length - 1 && loop === state.k) lastSorted = res.sortedData;
+          if (isFinalStep) lastSorted = res.sortedData;
         }
       }
 
@@ -728,16 +790,22 @@
       renderRecordsAndChart();
     }
 
+    const label = mode === "both" ? "Insertion Sort & Merge Sort" : mode === "iterative" ? "Insertion Sort (Iteratif)" : "Merge Sort (Rekursif)";
     if (lastSorted.length > 0) {
       state.tableData = lastSorted;
+      state.vizBeforeItems = lastBeforeSample;
       state.vizItems = takeVizSample(lastSorted, state.vizMode);
+      state.vizAfterItems = state.vizItems.slice();
+      state.lastRunLabel = label;
       state.comparing = [];
       state.sorted = state.vizItems.map((_, i) => i);
+      el("viz-step-desc").textContent =
+        "Selesai " + label + ": " + state.vizItems.length.toLocaleString("id-ID") +
+        " batang sampel terurut (" + state.order.toUpperCase() + ").";
       renderTable();
       renderVisualizer();
     }
 
-    const label = mode === "both" ? "Insertion Sort & Merge Sort" : mode === "iterative" ? "Insertion Sort (Iteratif)" : "Merge Sort (Rekursif)";
     el("summary-line").textContent =
       "Selesai (" + label + ") · " + targetSizes.length + " input size · K = " + state.k + " · Scenario: " + state.scenario;
     setBusy(false);
@@ -896,20 +964,6 @@
 
   el("viz-speed").addEventListener("change", (e) => {
     state.vizSpeed = e.target.value;
-  });
-
-  el("btn-style-bars").addEventListener("click", () => {
-    state.vizStyle = "bars";
-    el("btn-style-bars").classList.add("active");
-    el("btn-style-tiles").classList.remove("active");
-    renderVisualizer();
-  });
-
-  el("btn-style-tiles").addEventListener("click", () => {
-    state.vizStyle = "tiles";
-    el("btn-style-tiles").classList.add("active");
-    el("btn-style-bars").classList.remove("active");
-    renderVisualizer();
   });
 
   el("btn-start-viz").addEventListener("click", toggleVisualization);

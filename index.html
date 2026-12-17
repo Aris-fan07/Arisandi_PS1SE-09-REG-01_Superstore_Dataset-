@@ -137,11 +137,6 @@
               <option value="fast">Kecepatan: Cepat</option>
             </select>
 
-            <div class="segmented">
-              <button type="button" class="seg-btn active" id="btn-style-bars">Batang Sales</button>
-              <button type="button" class="seg-btn" id="btn-style-tiles">Ubin Nilai</button>
-            </div>
-
             <button type="button" class="btn-emerald-sm" id="btn-viz-toggle-inline">Mulai Visualisasi</button>
           </div>
         </div>
@@ -155,10 +150,19 @@
         </div>
 
         <div class="viz-stage-bars" id="viz-bars-box">
-          <svg id="viz-svg" class="viz-svg" viewBox="0 0 1000 200"></svg>
+          <svg id="viz-svg" class="viz-svg" viewBox="0 0 1000 290"></svg>
         </div>
 
-        <div class="viz-stage-tiles is-hidden" id="viz-tiles-box"></div>
+        <div class="viz-values-panel" id="viz-values-panel">
+          <div class="viz-val-row">
+            <span class="viz-val-label" id="viz-before-label">Nilai Sebelum Run (0):</span>
+            <div class="viz-val-list mono" id="viz-before-values">-</div>
+          </div>
+          <div class="viz-val-row">
+            <span class="viz-val-label" id="viz-after-label">Nilai Sesudah Run:</span>
+            <div class="viz-val-list mono" id="viz-after-values">Belum dijalankan (klik Run Iterative, Run Recursive, atau Mulai Visualisasi)</div>
+          </div>
+        </div>
       </section>
     </div>
   </main>
