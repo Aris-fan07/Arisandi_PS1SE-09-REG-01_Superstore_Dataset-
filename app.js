@@ -100,9 +100,6 @@
     initialTableData: [],
     tableData: [],
     vizItems: [],
-    vizBeforeItems: [],
-    vizAfterItems: null,
-    lastRunLabel: null,
     comparing: [],
     sorted: [],
     measured: {},
@@ -299,13 +296,6 @@
     if (allOpt) allOpt.textContent = "Semua (" + state.tableData.length.toLocaleString("id-ID") + ")";
   }
 
-  function formatValuesStrip(items) {
-    if (!items || items.length === 0) return "-";
-    return items
-      .map((it, idx) => '<span class="viz-val-idx">#' + (idx + 1) + "</span> $" + it.sales.toFixed(2))
-      .join('<span class="viz-val-sep">·</span>');
-  }
-
   function renderVisualizer() {
     const items = state.vizItems;
     const compSet = new Set(state.comparing);
@@ -323,93 +313,88 @@
     }
 
     const svg = el("viz-svg");
-    const horizontalLabels = items.length <= 24;
-    const minPitch = horizontalLabels ? 0 : 22;
-    const W = Math.max(1000, items.length * minPitch + 20);
-    const H = 290;
-    const padX = 12;
-    const padTop = 14;
-    const padBot = horizontalLabels ? 50 : 78;
-    const usableW = W - padX * 2;
-    const usableH = H - padTop - padBot;
-    const baseY = H - padBot;
-    const n = Math.max(1, items.length);
-    const maxS = items.length ? Math.max(1, ...items.map((d) => d.sales)) : 1;
-    const gap = n > 60 ? 5 : n > 24 ? 4 : 6;
-    const barW = Math.max(6, (usableW - gap * (n - 1)) / n);
-
-    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.style.width = W > 1000 ? W + "px" : "100%";
-    svg.style.height = H + "px";
-
-    const parts = [
-      '<line x1="' + padX + '" y1="' + (baseY + 1) + '" x2="' + (W - padX) + '" y2="' + (baseY + 1) + '" stroke="#475569" stroke-width="1.2" />'
-    ];
-
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      const bh = Math.max(8, (it.sales / maxS) * usableH);
-      const x = padX + i * (barW + gap);
-      const y = baseY - bh;
-      const cx = x + barW / 2;
-      let fill = "#38bdf8";
-      let textFill = "#f1f5f9";
-      if (compSet.has(i)) {
-        fill = "#f43f5e";
-        textFill = "#fda4af";
-      } else if (sortSet.has(i)) {
-        fill = "#10b981";
-        textFill = "#6ee7b7";
-      }
-
-      parts.push(
-        '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) +
-        '" height="' + bh.toFixed(1) + '" rx="' + (barW > 8 ? 3 : 1.5) + '" fill="' + fill + '">' +
-        "<title>#" + (i + 1) + " · " + it.orderId + " (" + it.category + ") · $" + it.sales.toFixed(2) + "</title></rect>"
-      );
-
-      const labelText = formatShortSales(it.sales);
-      if (horizontalLabels) {
-        const valSize = items.length <= 14 ? "14" : "12.5";
-        parts.push(
-          '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 20) +
-          '" text-anchor="middle" fill="' + textFill + '" font-size="' + valSize + '" font-weight="700" font-family="monospace">' +
-          labelText + "</text>" +
-          '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 38) +
-          '" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600" font-family="monospace">#' +
-          (i + 1) + "</text>"
-        );
-      } else {
-        const ty = baseY + 10;
-        const tx = cx + 4;
-        parts.push(
-          '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) +
-          '" text-anchor="end" transform="rotate(-90 ' + tx.toFixed(1) + " " + ty.toFixed(1) + ')" fill="' +
-          textFill + '" font-size="12.5" font-weight="700" font-family="monospace">' +
-          labelText + "</text>"
-        );
-      }
-    }
-    svg.innerHTML = parts.join("");
-
-    const beforeList = state.vizBeforeItems.length > 0 ? state.vizBeforeItems : items;
-    el("viz-before-label").textContent = "Nilai Sebelum Run (" + beforeList.length + " Sampel):";
-    el("viz-before-values").innerHTML = formatValuesStrip(beforeList);
-
-    const afterBox = el("viz-after-values");
-    if (state.vizAfterItems && state.vizAfterItems.length > 0) {
-      el("viz-after-label").textContent =
-        "Nilai Sesudah Run — " + (state.lastRunLabel || "Selesai") + " (" + state.vizAfterItems.length + "):";
-      afterBox.innerHTML = formatValuesStrip(state.vizAfterItems);
-      afterBox.classList.add("is-sorted");
-    } else if (state.isVisualizing) {
-      el("viz-after-label").textContent = "Proses Visualisasi (" + (state.lastRunLabel || "Berjalan") + "):";
-      afterBox.innerHTML = formatValuesStrip(items);
-      afterBox.classList.remove("is-sorted");
+    const H = 300;
+    if (items.length === 0) {
+      svg.setAttribute("viewBox", "0 0 1000 " + H);
+      svg.style.width = "100%";
+      svg.style.height = H + "px";
+      svg.innerHTML =
+        '<text x="500" y="150" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="sans-serif">Tidak ada data untuk divisualisasikan.</text>';
     } else {
-      el("viz-after-label").textContent = "Nilai Sesudah Run:";
-      afterBox.textContent = "Belum dijalankan (klik Run Iterative, Run Recursive, atau Mulai Visualisasi)";
-      afterBox.classList.remove("is-sorted");
+      const horizontalLabels = items.length <= 24;
+      const minPitch = horizontalLabels ? 0 : 26;
+      const W = Math.max(1000, items.length * minPitch + 24);
+      const padX = 12;
+      const padTop = 14;
+      const padBot = horizontalLabels ? 52 : 88;
+      const usableW = W - padX * 2;
+      const usableH = H - padTop - padBot;
+      const baseY = H - padBot;
+      const n = items.length;
+      const maxS = Math.max(1, ...items.map((d) => d.sales));
+      const gap = n > 60 ? 5 : n > 24 ? 4 : 6;
+      const barW = Math.max(6, (usableW - gap * (n - 1)) / n);
+
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.style.width = W > 1000 ? W + "px" : "100%";
+      svg.style.height = H + "px";
+
+      const parts = [
+        '<line x1="' + padX + '" y1="' + (baseY + 1) + '" x2="' + (W - padX) + '" y2="' + (baseY + 1) + '" stroke="#9d174d" stroke-width="1.2" />'
+      ];
+
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const bh = Math.max(8, (it.sales / maxS) * usableH);
+        const x = padX + i * (barW + gap);
+        const y = baseY - bh;
+        const cx = x + barW / 2;
+        let fill = "#38bdf8";
+        let textFill = "#fff1f2";
+        if (compSet.has(i)) {
+          fill = "#f43f5e";
+          textFill = "#fecdd3";
+        } else if (sortSet.has(i)) {
+          fill = "#10b981";
+          textFill = "#6ee7b7";
+        }
+
+        parts.push(
+          '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) +
+          '" height="' + bh.toFixed(1) + '" rx="' + (barW > 8 ? 3 : 1.5) + '" fill="' + fill + '">' +
+          "<title>#" + (i + 1) + " · " + it.orderId + " (" + it.category + ") · $" + it.sales.toFixed(2) + "</title></rect>"
+        );
+
+        const labelText = formatShortSales(it.sales);
+        if (horizontalLabels) {
+          const valSize = items.length <= 14 ? "14" : "12.5";
+          parts.push(
+            '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 21) +
+            '" text-anchor="middle" fill="' + textFill + '" font-size="' + valSize + '" font-weight="700" font-family="monospace">' +
+            labelText + "</text>" +
+            '<text x="' + cx.toFixed(1) + '" y="' + (baseY + 40) +
+            '" text-anchor="middle" fill="#f9a8d4" font-size="11" font-weight="600" font-family="monospace">#' +
+            (i + 1) + "</text>"
+          );
+        } else {
+          const ty = baseY + 10;
+          const tx = cx + 4.5;
+          parts.push(
+            '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) +
+            '" text-anchor="end" transform="rotate(-90 ' + tx.toFixed(1) + " " + ty.toFixed(1) + ')" fill="' +
+            textFill + '" font-size="13" font-weight="700" font-family="monospace">' +
+            labelText + "</text>"
+          );
+          if (i === 0 || (i + 1) % 5 === 0 || i === items.length - 1) {
+            parts.push(
+              '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) +
+              '" text-anchor="middle" fill="#f9a8d4" font-size="10" font-weight="600" font-family="monospace">#' +
+              (i + 1) + "</text>"
+            );
+          }
+        }
+      }
+      svg.innerHTML = parts.join("");
     }
   }
 
@@ -583,9 +568,6 @@
     state.tableData = generateDataset(n, state.scenario, state.order, state.customData);
     state.initialTableData = state.tableData.slice();
     state.vizItems = takeVizSample(state.tableData, state.vizMode);
-    state.vizBeforeItems = state.vizItems.slice();
-    state.vizAfterItems = null;
-    state.lastRunLabel = null;
     state.comparing = [];
     state.sorted = [];
     state.currentPage = 1;
@@ -643,9 +625,6 @@
         : generateDataset(previewN, state.scenario, state.order, state.customData);
     const items = takeVizSample(full, state.vizMode);
     const asc = state.order === "asc";
-    state.vizBeforeItems = items.map((x) => Object.assign({}, x));
-    state.vizAfterItems = null;
-    state.lastRunLabel = state.vizAlgo === "insertion" ? "Insertion Sort (Iteratif)" : "Merge Sort (Rekursif)";
     state.vizItems = items;
     state.comparing = [];
     state.sorted = [];
@@ -726,7 +705,6 @@
     if (state.vizToken === token) {
       state.comparing = [];
       state.sorted = items.map((_, i) => i);
-      state.vizAfterItems = items.map((x) => Object.assign({}, x));
       state.isVisualizing = false;
       syncVizButtons();
       el("viz-step-desc").textContent =
@@ -746,7 +724,6 @@
     setBusy(true);
 
     let lastSorted = [];
-    let lastBeforeSample = [];
     for (let sIdx = 0; sIdx < targetSizes.length; sIdx++) {
       const n = targetSizes[sIdx];
       const isLastSize = sIdx === targetSizes.length - 1;
@@ -763,10 +740,6 @@
           isFinalStep && state.initialTableData.length === n
             ? state.initialTableData.slice()
             : generateDataset(n, state.scenario, state.order, state.customData);
-
-        if (isFinalStep) {
-          lastBeforeSample = takeVizSample(data, state.vizMode);
-        }
 
         if (mode === "iterative" || mode === "both") {
           sorter.setStrategy(iterStrategy);
@@ -793,10 +766,7 @@
     const label = mode === "both" ? "Insertion Sort & Merge Sort" : mode === "iterative" ? "Insertion Sort (Iteratif)" : "Merge Sort (Rekursif)";
     if (lastSorted.length > 0) {
       state.tableData = lastSorted;
-      state.vizBeforeItems = lastBeforeSample;
       state.vizItems = takeVizSample(lastSorted, state.vizMode);
-      state.vizAfterItems = state.vizItems.slice();
-      state.lastRunLabel = label;
       state.comparing = [];
       state.sorted = state.vizItems.map((_, i) => i);
       el("viz-step-desc").textContent =
