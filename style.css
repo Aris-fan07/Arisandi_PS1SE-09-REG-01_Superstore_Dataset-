@@ -16,7 +16,7 @@
   --row-sorted: #6ee7b7;
 }
 
-* {
+- {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -423,8 +423,8 @@ tbody tr.row-sorted {
 }
 
 .viz-stage-bars {
-  background: #4a0424;
-  border: 1px solid #831843;
+  background: #fdf2f8;
+  border: 1px solid #fbcfe8;
   border-radius: 3px;
   padding: 8px;
   overflow-x: auto;
