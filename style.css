@@ -486,13 +486,13 @@ tbody tr.row-sorted {
   margin-top: 2px;
 }
 
-/* Sidebar warna pink */
+/* Hanya background sidebar yang diubah menjadi pink kalem */
 .sidebar {
   width: 276px;
   flex-shrink: 0;
-  background: #f472b6;
+  background: #fbcfe8;
   color: #500724;
-  border-left: 1px solid #ec4899;
+  border-left: 1px solid var(--border-dark);
   padding: 24px 18px;
   display: flex;
   flex-direction: column;
@@ -533,5 +533,7 @@ tbody tr.row-sorted {
 .btn-ocean:hover:not(:disabled) { background: var(--ocean-hover); }
 
 .btn-both {
-  background: #db2777;
-  border
+  background: #831843;
+  border: 1px solid var(--border-input);
+  font-size: 0.78rem;
+  padding:
