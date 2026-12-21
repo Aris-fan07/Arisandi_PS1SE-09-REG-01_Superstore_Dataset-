@@ -16,7 +16,7 @@
   --row-sorted: #6ee7b7;
 }
 
-* {
+- {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -489,7 +489,7 @@ tbody tr.row-sorted {
 .sidebar {
   width: 276px;
   flex-shrink: 0;
-  background: var(--bg-sidebar);
+  background: #be185d;
   color: #ffffff;
   border-left: 1px solid var(--border-dark);
   padding: 24px 18px;
