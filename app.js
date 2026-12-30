@@ -82,6 +82,51 @@
   const CATEGORIES = Object.keys(CATALOG);
   const DISCOUNTS = [0, 0, 0, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
   const SPEEDS = { slow: 120, medium: 42, fast: 10 };
+  const SCENARIO_META = {
+    average: {
+      label: "Average Case",
+      shortLabel: "Average",
+      iterBigO: "O(n²)",
+      recBigO: "O(n log n)",
+      yAxis: "Average Execution Time (ms)",
+      accent: "#6366f1",
+      bgTint: "rgba(99, 102, 241, 0.04)",
+      desc: "Data acak"
+    },
+    best: {
+      label: "Best Case",
+      shortLabel: "Best",
+      iterBigO: "O(n)",
+      recBigO: "O(n log n)",
+      yAxis: "Execution Time — Best (ms)",
+      accent: "#10b981",
+      bgTint: "rgba(16, 185, 129, 0.05)",
+      desc: "Data sudah terurut"
+    },
+    worst: {
+      label: "Worst Case",
+      shortLabel: "Worst",
+      iterBigO: "O(n²)",
+      recBigO: "O(n log n)",
+      yAxis: "Execution Time — Worst (ms)",
+      accent: "#e11d48",
+      bgTint: "rgba(225, 29, 72, 0.04)",
+      desc: "Data terurut terbalik"
+    },
+    incremental: {
+      label: "Inkremental",
+      shortLabel: "Inkremental",
+      iterBigO: "O(n + I)",
+      recBigO: "O(n log n)",
+      yAxis: "Execution Time — Inkremental (ms)",
+      accent: "#d97706",
+      bgTint: "rgba(217, 119, 6, 0.05)",
+      desc: "98% terurut + 2% data baru"
+    }
+  };
+  function getScenarioMeta() {
+    return SCENARIO_META[state.scenario] || SCENARIO_META.average;
+  }
 
   const iterStrategy = new InsertionSortStrategy();
   const recStrategy = new MergeSortStrategy();
@@ -399,7 +444,8 @@
   }
 
   function renderRecordsAndChart() {
-    el("records-title").textContent = "Records of Average Execution Time (K = " + state.k + ")";
+    const meta = getScenarioMeta();
+    el("records-title").textContent = "Records of " + meta.label + " (K = " + state.k + ")";
     const records = state.sizes.map((s) => {
       const m = state.measured[s];
       return {
@@ -424,10 +470,10 @@
 
     const hasData = records.some((r) => r.iterativeMs !== null || r.recursiveMs !== null);
     el("btn-download-png").disabled = !hasData;
-    drawChart(records);
+    drawChart(records, meta);
   }
 
-  function drawChart(records) {
+  function drawChart(records, meta) {
     const canvas = el("perf-chart");
     const box = canvas.parentElement;
     const rect = box.getBoundingClientRect();
@@ -444,32 +490,66 @@
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
 
-    ctx.font = "600 11px sans-serif";
+    // Scenario title bar
+    const orderLabel = state.order === "asc" ? "Asc" : "Desc";
     ctx.textBaseline = "middle";
-    const cx = W / 2;
-    const legY = 12;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 11.5px sans-serif";
+    ctx.fillText(
+      "Scenario: " + meta.label + " (" + meta.desc + " · " + orderLabel + ")",
+      W / 2,
+      12
+    );
+
+    // Dynamic legend centered by measured width
+    const iterLegend = "Iterative (" + meta.shortLabel + ") · " + meta.iterBigO;
+    const recLegend = "Recursive (" + meta.shortLabel + ") · " + meta.recBigO;
+    ctx.font = "600 10.5px sans-serif";
+    const swatchW = 20;
+    const swatchGap = 6;
+    const itemGap = 18;
+    const wIter = swatchW + swatchGap + ctx.measureText(iterLegend).width;
+    const wRec = swatchW + swatchGap + ctx.measureText(recLegend).width;
+    const totalLegW = wIter + itemGap + wRec;
+    let lx = (W - totalLegW) / 2;
+    const legY = 28;
 
     ctx.fillStyle = "rgba(244, 63, 94, 0.16)";
-    ctx.fillRect(cx - 175, legY - 5, 24, 10);
+    ctx.fillRect(lx, legY - 4.5, swatchW, 9);
     ctx.strokeStyle = "#f43f5e";
     ctx.lineWidth = 2;
-    ctx.strokeRect(cx - 175, legY - 5, 24, 10);
+    ctx.strokeRect(lx, legY - 4.5, swatchW, 9);
     ctx.fillStyle = "#334155";
     ctx.textAlign = "left";
-    ctx.fillText("Iterative (Average)", cx - 145, legY);
+    ctx.fillText(iterLegend, lx + swatchW + swatchGap, legY);
 
+    lx += wIter + itemGap;
     ctx.fillStyle = "rgba(14, 165, 233, 0.16)";
-    ctx.fillRect(cx + 22, legY - 5, 24, 10);
+    ctx.fillRect(lx, legY - 4.5, swatchW, 9);
     ctx.strokeStyle = "#0ea5e9";
     ctx.lineWidth = 2;
-    ctx.strokeRect(cx + 22, legY - 5, 24, 10);
+    ctx.strokeRect(lx, legY - 4.5, swatchW, 9);
     ctx.fillStyle = "#334155";
-    ctx.fillText("Recursive (Average)", cx + 52, legY);
+    ctx.fillText(recLegend, lx + swatchW + swatchGap, legY);
 
-    const pad = { top: 30, right: 16, bottom: 40, left: 54 };
+    const pad = { top: 44, right: 16, bottom: 38, left: 54 };
     const plotW = Math.max(40, W - pad.left - pad.right);
     const plotH = Math.max(40, H - pad.top - pad.bottom);
 
+    // Subtle scenario tint inside plot area
+    ctx.fillStyle = meta.bgTint;
+    ctx.fillRect(pad.left, pad.top, plotW, plotH);
+
+    // Top accent border matching scenario
+    ctx.strokeStyle = meta.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, pad.top);
+    ctx.lineTo(pad.left + plotW, pad.top);
+    ctx.stroke();
+
+    const hasMeasured = records.some((r) => r.iterativeMs !== null || r.recursiveMs !== null);
     let maxY = 0.12;
     records.forEach((r) => {
       if (r.iterativeMs !== null && r.iterativeMs > maxY) maxY = r.iterativeMs;
@@ -483,8 +563,9 @@
     ctx.font = "10px monospace";
     ctx.textAlign = "right";
 
-    for (let i = 0; i <= 6; i++) {
-      const val = (maxY / 6) * i;
+    const ySteps = 5;
+    for (let i = 0; i <= ySteps; i++) {
+      const val = (maxY / ySteps) * i;
       const y = pad.top + plotH - (val / maxY) * plotH;
       ctx.beginPath();
       ctx.moveTo(pad.left, y);
@@ -505,8 +586,8 @@
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.fillStyle = "#334155";
-    ctx.font = "600 10.5px sans-serif";
-    ctx.fillText("Average Execution Time (ms)", 0, 0);
+    ctx.font = "600 10px sans-serif";
+    ctx.fillText(meta.yAxis, 0, 0);
     ctx.restore();
 
     ctx.textAlign = "center";
@@ -533,7 +614,19 @@
       ctx.fillText(r.inputSize.toLocaleString("id-ID"), x, pad.top + plotH + 14);
     });
 
-    function plotLine(field, color) {
+    if (!hasMeasured) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 11px sans-serif";
+      ctx.fillText(
+        "Belum ada data " + meta.label + " — klik Run Iterative / Recursive / Both",
+        pad.left + plotW / 2,
+        pad.top + plotH / 2
+      );
+      return;
+    }
+
+    function plotLine(field, color, fillColor) {
       const pts = [];
       records.forEach((r, idx) => {
         if (r[field] !== null) {
@@ -541,6 +634,16 @@
         }
       });
       if (pts.length === 0) return;
+
+      if (pts.length >= 2) {
+        ctx.fillStyle = fillColor;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pad.top + plotH);
+        pts.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       ctx.strokeStyle = color;
       ctx.lineWidth = 2.4;
@@ -559,8 +662,8 @@
       });
     }
 
-    plotLine("iterativeMs", "#f43f5e");
-    plotLine("recursiveMs", "#0ea5e9");
+    plotLine("iterativeMs", "#f43f5e", "rgba(244, 63, 94, 0.08)");
+    plotLine("recursiveMs", "#0ea5e9", "rgba(14, 165, 233, 0.08)");
   }
 
   function refreshData() {
@@ -913,6 +1016,9 @@
   el("ctrl-scenario").addEventListener("change", (e) => {
     state.scenario = e.target.value;
     state.measured = {};
+    const meta = getScenarioMeta();
+    el("summary-line").textContent =
+      "Scenario: " + meta.label + " · Iterative: " + meta.iterBigO + " · Recursive: " + meta.recBigO;
     refreshData();
   });
 
@@ -944,7 +1050,9 @@
     state.isVisualizing = false;
     syncVizButtons();
     state.measured = {};
-    el("summary-line").textContent = "Iterative: Insertion Sort · Recursive: Merge Sort";
+    const meta = getScenarioMeta();
+    el("summary-line").textContent =
+      "Scenario: " + meta.label + " · Iterative: " + meta.iterBigO + " · Recursive: " + meta.recBigO;
     refreshData();
   });
 
